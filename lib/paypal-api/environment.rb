@@ -13,6 +13,16 @@ module PaypalAPI
   # Live PayPal Web URL
   LIVE_WEB_URL = "https://paypal.com"
 
+  # Sandbox PayPal REST API hosts.
+  # Only these hosts receive the access token, and webhook certificates
+  # are downloaded only from them.
+  SANDBOX_API_HOSTS = %w[api-m.sandbox.paypal.com api.sandbox.paypal.com].freeze
+
+  # Live PayPal REST API hosts.
+  # Only these hosts receive the access token, and webhook certificates
+  # are downloaded only from them.
+  LIVE_API_HOSTS = %w[api-m.paypal.com api.paypal.com].freeze
+
   #
   # PayPal environment info
   #
@@ -29,6 +39,9 @@ module PaypalAPI
     # PayPal web URL
     attr_reader :web_url
 
+    # PayPal REST API hosts of current environment
+    attr_reader :api_hosts
+
     # Initializes Environment
     #
     # @param client_id [String] PayPal client id
@@ -41,6 +54,7 @@ module PaypalAPI
       @live = live || false
       @api_url = live ? LIVE_API_URL : SANDBOX_API_URL
       @web_url = live ? LIVE_WEB_URL : SANDBOX_WEB_URL
+      @api_hosts = live ? LIVE_API_HOSTS : SANDBOX_API_HOSTS
       @client_id = client_id
       @client_secret = client_secret
       freeze
@@ -62,6 +76,19 @@ module PaypalAPI
     #
     def live?
       @live
+    end
+
+    #
+    # Checks URI points to the PayPal REST API of current environment:
+    # HTTPS scheme, default port and exact match of a known PayPal API host.
+    #
+    # @param uri [URI] URI to check
+    # @return [Boolean]
+    #
+    def api_uri?(uri)
+      uri.is_a?(URI::HTTPS) &&
+        uri.port == URI::HTTPS::DEFAULT_PORT &&
+        api_hosts.include?(uri.host.to_s.downcase)
     end
 
     #

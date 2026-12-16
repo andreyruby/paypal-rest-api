@@ -108,10 +108,18 @@ module PaypalAPI
       headers.empty? ? headers : headers.transform_keys { |key| key.to_s.downcase }
     end
 
+    #
+    # Adds access token only to requests to the PayPal REST API.
+    #
+    # The path can be an absolute URL (HATEOAS links, webhook certificate URLs),
+    # which replaces the PayPal host. The access token must never be sent to
+    # a host that is not PayPal.
+    #
     def add_authorization_header(http_request, headers)
-      unless headers.key?("authorization")
-        http_request["authorization"] = client.access_token.authorization_string
-      end
+      return if headers.key?("authorization")
+      return unless client.env.api_uri?(http_request.uri)
+
+      http_request["authorization"] = client.access_token.authorization_string
     end
 
     def add_query_params(uri, query)

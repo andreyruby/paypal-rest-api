@@ -109,6 +109,10 @@ module PaypalAPI
       return false unless response.unauthorized? # 401
       return false if request.path == Authentication::PATH # it's already an Authentication request
 
+      # Request was sent without access token (for example, to a host that is not PayPal),
+      # so we must not add the access token to it when retrying.
+      return false unless request.http_request.key?("authorization")
+
       # set new access-token
       request.http_request["authorization"] = client.refresh_access_token.authorization_string
       true

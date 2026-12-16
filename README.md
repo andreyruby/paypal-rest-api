@@ -1,5 +1,5 @@
 [![Gem Version](https://badge.fury.io/rb/paypal-rest-api.svg)](https://badge.fury.io/rb/paypal-rest-api)
-[![GitHub Actions](https://github.com/aglushkov/paypal-rest-api/actions/workflows/main.yml/badge.svg?event=push)](https://github.com/aglushkov/paypal-rest-api/actions/workflows/main.yml)
+[![GitHub Actions](https://github.com/andreyruby/paypal-rest-api/actions/workflows/main.yml/badge.svg?event=push)](https://github.com/andreyruby/paypal-rest-api/actions/workflows/main.yml)
 
 # PaypalAPI
 
@@ -616,7 +616,7 @@ All API endpoints accept `query:`, `body:` and `headers:` **optional** **keyword
 
 ## Contributing
 
-Bug reports and pull requests are welcome on GitHub at <https://github.com/aglushkov/paypal-rest-api>.
+Bug reports and pull requests are welcome on GitHub at <https://github.com/andreyruby/paypal-rest-api>.
 
 ## License
 

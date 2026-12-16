@@ -6,11 +6,11 @@ Gem::Specification.new do |spec|
   spec.name = "paypal-rest-api"
   spec.version = PaypalAPI::VERSION
   spec.authors = ["Andrey Glushkov"]
-  spec.email = ["aglushkov@shakuro.com"]
+  spec.email = ["andreyruby@yandex.ru"]
 
   spec.summary = "PayPal REST API"
   spec.description = "PayPal REST API with no dependencies."
-  spec.homepage = "https://github.com/aglushkov/paypal-rest-api"
+  spec.homepage = "https://github.com/andreyruby/paypal-rest-api"
   spec.license = "MIT"
   spec.required_ruby_version = ">= 3.3.0"
 

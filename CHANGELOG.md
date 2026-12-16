@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-16
+
 - Security: Webhook verification downloads the certificate only from an HTTPS
   PayPal webhook certificate URL (`/v1/notifications/certs/...`) on a PayPal API
   host of the current environment. Before, the `paypal-cert-url` header was not

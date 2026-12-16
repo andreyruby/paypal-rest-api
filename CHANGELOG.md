@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fix `PaypalAPI::VERSION` not defined after `require "paypal-rest-api"`.
+
 ## [0.7.0] - 2026-12-16
 
 - Security: Webhook verification downloads the certificate only from an HTTPS

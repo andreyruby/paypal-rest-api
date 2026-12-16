@@ -252,6 +252,7 @@ module PaypalAPI
   end
 end
 
+require_relative "paypal-api/version"
 require_relative "paypal-api/access_token"
 require_relative "paypal-api/api_collection"
 require_relative "paypal-api/environment"

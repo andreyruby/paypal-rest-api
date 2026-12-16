@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Drop support for end-of-life Rubies: Ruby 3.3 or newer is required.
+
 ## [0.6.0] - 2025-02-03
 
 - Add Orders V1 APIs (collection is deprecated on PayPal)

@@ -1,5 +1,7 @@
 require:
   - standard
+
+plugins:
   - rubocop-performance
   - rubocop-rspec
   - rubocop-rake
@@ -16,9 +18,6 @@ AllCops:
     - pkg/**/*
     - sig/**/*
     - vendor/bundle/**/*
-
-Style/ArgumentsForwarding:
-  UseAnonymousForwarding: false # for ruby 2.7 compatability
 
 Style/FrozenStringLiteralComment:
   Enabled: true

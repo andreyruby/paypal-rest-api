@@ -1,20 +1,22 @@
 # frozen_string_literal: true
 
 RSpec.describe PaypalAPI::FailedRequestErrorBuilder do
-  data = [
-    [Net::HTTPBadRequest, PaypalAPI::Errors::BadRequest].freeze,                     # 400
-    [Net::HTTPUnauthorized, PaypalAPI::Errors::Unauthorized].freeze,                 # 401
-    [Net::HTTPForbidden, PaypalAPI::Errors::Forbidden].freeze,                       # 403
-    [Net::HTTPNotFound, PaypalAPI::Errors::NotFound].freeze,                         # 404
-    [Net::HTTPMethodNotAllowed, PaypalAPI::Errors::MethodNotAllowed].freeze,         # 405
-    [Net::HTTPNotAcceptable, PaypalAPI::Errors::NotAcceptable].freeze,               # 406
-    [Net::HTTPConflict, PaypalAPI::Errors::Conflict].freeze,                         # 409
-    [Net::HTTPUnsupportedMediaType, PaypalAPI::Errors::UnsupportedMediaType].freeze, # 415
-    [Net::HTTPUnprocessableEntity, PaypalAPI::Errors::UnprocessableEntity].freeze,   # 422
-    [Net::HTTPTooManyRequests, PaypalAPI::Errors::TooManyRequests].freeze,           # 429
-    [Net::HTTPInternalServerError, PaypalAPI::Errors::InternalServerError].freeze,     # 500
-    [Net::HTTPServiceUnavailable, PaypalAPI::Errors::ServiceUnavailable].freeze      # 503
-  ].freeze
+  let(:data) do
+    [
+      [Net::HTTPBadRequest, PaypalAPI::Errors::BadRequest].freeze,                     # 400
+      [Net::HTTPUnauthorized, PaypalAPI::Errors::Unauthorized].freeze,                 # 401
+      [Net::HTTPForbidden, PaypalAPI::Errors::Forbidden].freeze,                       # 403
+      [Net::HTTPNotFound, PaypalAPI::Errors::NotFound].freeze,                         # 404
+      [Net::HTTPMethodNotAllowed, PaypalAPI::Errors::MethodNotAllowed].freeze,         # 405
+      [Net::HTTPNotAcceptable, PaypalAPI::Errors::NotAcceptable].freeze,               # 406
+      [Net::HTTPConflict, PaypalAPI::Errors::Conflict].freeze,                         # 409
+      [Net::HTTPUnsupportedMediaType, PaypalAPI::Errors::UnsupportedMediaType].freeze, # 415
+      [Net::HTTPUnprocessableEntity, PaypalAPI::Errors::UnprocessableEntity].freeze,   # 422
+      [Net::HTTPTooManyRequests, PaypalAPI::Errors::TooManyRequests].freeze,           # 429
+      [Net::HTTPInternalServerError, PaypalAPI::Errors::InternalServerError].freeze,     # 500
+      [Net::HTTPServiceUnavailable, PaypalAPI::Errors::ServiceUnavailable].freeze      # 503
+    ].freeze
+  end
 
   let(:request) { "REQUEST" }
   let(:failed_request_error) { "ERROR" }

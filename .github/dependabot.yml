@@ -1,0 +1,19 @@
+# https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  # Development dependencies in Gemfile / Gemfile.lock (the gem has no runtime
+  # dependencies). gemfiles/*.gemfile is not a name Dependabot reads; its lock
+  # is updated with `bundle update` during release (see RELEASE.md).
+  - package-ecosystem: bundler
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      development-dependencies:
+        patterns: ["*"]
+
+  # Actions used in .github/workflows (e.g. actions/checkout, ruby/setup-ruby)
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly

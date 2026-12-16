@@ -2,19 +2,18 @@
 
 1. Check documentation
 
-```
+```console
 yard doc --no-cache --quiet && yard stats --list-undoc
 ```
 
 1. Run and fix all warnings
 
-```
+```console
 pip3 install codespell \
   && gem update --system \
   && bundle update && bundle update --bundler \
-  && BUNDLE_GEMFILE=gemfiles/2.4.22.gemfile bundle update \
-  && BUNDLE_GEMFILE=gemfiles/2.5.23.gemfile bundle update \
-  && BUNDLE_GEMFILE=gemfiles/2.6.3.gemfile bundle update \
+  && BUNDLE_GEMFILE=gemfiles/ci.gemfile bundle update \
+  && BUNDLE_GEMFILE=gemfiles/ci.gemfile bundle update --bundler \
   && bundle exec rspec \
   && bundle exec rubocop -A \
   && codespell --skip="./sig,./doc,./coverage"
@@ -24,47 +23,29 @@ pip3 install codespell \
 
 1. Repeat
 
-```
+```console
 bundle update \
-  && BUNDLE_GEMFILE=gemfiles/2.4.22.gemfile bundle update \
-  && BUNDLE_GEMFILE=gemfiles/2.5.23.gemfile bundle update \
-  && BUNDLE_GEMFILE=gemfiles/2.6.3.gemfile bundle update \
+  && BUNDLE_GEMFILE=gemfiles/ci.gemfile bundle update \
   && bundle exec rspec \
   && bundle exec rubocop -A \
   && codespell --skip="./sig,./doc,./coverage"
 ```
 
-1. Revert BUNDLED_WITH in gemfile.lock files
-
-```console
-sed --null-data --in-place \
-  's/BUNDLED WITH\n   [0-9]\+\.[0-9]\+\.[0-9]\+/BUNDLED WITH\n   2.4.22/' \
-  gemfiles/2.4.22.gemfile.lock
-
-sed --null-data --in-place \
-  's/BUNDLED WITH\n   [0-9]\+\.[0-9]\+\.[0-9]\+/BUNDLED WITH\n   2.5.23/' \
-  gemfiles/2.5.23.gemfile.lock
-
-sed --null-data --in-place \
-  's/BUNDLED WITH\n   [0-9]\+\.[0-9]\+\.[0-9]\+/BUNDLED WITH\n   2.6.3/' \
-  gemfiles/2.6.3.gemfile.lock
-```
-
 1. Add CHANGELOG, README notices, test them:
 
-```
+```console
 mdl README.md RELEASE.md CHANGELOG.md
 ```
 
 1. Checkout to new release branch
 
-```
+```console
 git co -b "v$(cat "VERSION")"
 ```
 
 1. Commit all changes.
 
-```
+```console
 git add . && git commit -m "Release v$(cat "VERSION")"
 git push origin "v$(cat "VERSION")"
 ```
@@ -73,7 +54,7 @@ git push origin "v$(cat "VERSION")"
 
 1. Add tag
 
-```
+```console
 git checkout master
 git pull --rebase origin master
 git tag -a v$(cat "VERSION") -m v$(cat "VERSION")
@@ -83,7 +64,7 @@ git push origin --tags
 
 1. Push new gem version
 
-```
+```console
 gem build paypal-rest-api.gemspec
 gem push paypal-rest-api-$(cat "VERSION").gem
 ```

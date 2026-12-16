@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 RSpec.shared_examples "endpoint" do |http_method:, path:, api_method:, path_args: {}|
-  path = format(path, path_args)
+  let(:expected_path) { format(path, path_args) }
 
   let(:query) { {a: 1} }
   let(:body) { {b: 2} }
@@ -16,7 +16,7 @@ RSpec.shared_examples "endpoint" do |http_method:, path:, api_method:, path_args
       expect(response).to eq "RESPONSE"
 
       expect(client).to have_received(http_method)
-        .with(path, query: hash_including(query), body: hash_including(body), headers: hash_including(headers))
+        .with(expected_path, query: hash_including(query), body: hash_including(body), headers: hash_including(headers))
     end
   end
 
@@ -32,7 +32,7 @@ RSpec.shared_examples "endpoint" do |http_method:, path:, api_method:, path_args
       expect(response).to eq "RESPONSE"
 
       expect(client).to have_received(http_method)
-        .with(path, query: hash_including(query), body: hash_including(body), headers: hash_including(headers))
+        .with(expected_path, query: hash_including(query), body: hash_including(body), headers: hash_including(headers))
     end
   end
 end

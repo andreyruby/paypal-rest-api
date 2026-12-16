@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-if RUBY_ENGINE == "ruby" && RUBY_VERSION.start_with?("3.4.") && (ARGV.none? || ARGV == ["spec"] || ARGV == ["spec/"])
+if RUBY_ENGINE == "ruby" && RUBY_VERSION.start_with?("4.0.") && (ARGV.none? || ARGV == ["spec"] || ARGV == ["spec/"])
   begin
     require "simplecov"
 

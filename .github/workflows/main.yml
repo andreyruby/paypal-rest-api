@@ -7,6 +7,10 @@ on:
 
   pull_request:
 
+# Read-only access for GITHUB_TOKEN: the workflow only runs checks
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04

@@ -14,6 +14,9 @@ module PaypalAPI
       Net::HTTPTooManyRequests # 429
     ].freeze
 
+    # HTTP methods allowed in HATEOAS links
+    LINK_METHODS = %w[get post put patch delete].freeze
+
     # @return [Net::HTTP::Response] Original Net::HTTP::Response object
     attr_reader :http_response
 
@@ -118,6 +121,8 @@ module PaypalAPI
     # @param body [Hash] Request body parameters
     # @param headers [Hash] Request headers
     #
+    # @raise [ArgumentError] if link method is not one of GET, POST, PUT, PATCH, DELETE
+    #
     # @return [Response, nil] Follow-up link response, if link with provided "rel" exists
     #
     def follow_up_link(rel, query: nil, body: nil, headers: nil)
@@ -127,7 +132,7 @@ module PaypalAPI
       link = links.find { |curr_link| curr_link[:rel] == rel.to_s }
       return unless link
 
-      http_method = link[:method]&.downcase || :get
+      http_method = link_http_method(link)
       request.client.public_send(http_method, link[:href], query: query, body: body, headers: headers)
     end
 
@@ -175,6 +180,15 @@ module PaypalAPI
     end
 
     private
+
+    # Link method comes from the response body: allow only HTTP methods,
+    # so that it can't call any other client method
+    def link_http_method(link)
+      http_method = link[:method]&.downcase || "get"
+      return http_method if LINK_METHODS.include?(http_method)
+
+      raise ArgumentError, "Unsupported link method #{link[:method].inspect}"
+    end
 
     def json_response?
       content_type = http_response["content-type"]

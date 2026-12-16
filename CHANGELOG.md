@@ -11,6 +11,20 @@
   is not added when retrying a request that was sent without it. Before,
   a request to another host that answered 401 was retried with the access token.
 - Drop support for end-of-life Rubies: Ruby 3.3 or newer is required.
+- Security: `verify_webhook` no longer falls back to online verification
+  (`/v1/notifications/verify-webhook-signature`). Anyone could send forged
+  webhooks with a real PayPal certificate URL and make the server call PayPal
+  with its access token for each of them (5 calls with retries on 429). Use
+  `PaypalAPI::Webhooks.verify` to verify a webhook online.
+- `verify_webhook` returns `false`, instead of raising, when the signature is
+  malformed or PayPal has no such certificate (4xx response, except 429).
+- Security: IDs passed to API methods must not be empty, `.` or `..`. Before,
+  `URI.join` resolved such path segments and the request went to another
+  endpoint, e.g. `Orders.capture("..")` called `/v2/checkout/capture`.
+- Security: `Response#follow_up_link` follows only links with GET, POST, PUT,
+  PATCH or DELETE methods. Before, the link method from the response body was
+  called on the client with `public_send`.
+- Require MFA to publish the gem (`rubygems_mfa_required` metadata).
 
 ## [0.6.0] - 2025-02-03
 

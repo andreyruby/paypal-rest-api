@@ -27,6 +27,20 @@ RSpec.describe PaypalAPI::APICollection do
   end
 
   describe ".encode" do
+    it "encodes integer IDs" do
+      expect(described_class.encode(123)).to eq "123"
+    end
+
+    it "encodes dots inside ID as is" do
+      expect(described_class.encode("a.b")).to eq "a.b"
+    end
+
+    ["", nil, ".", ".."].each do |id|
+      it "raises ArgumentError for #{id.inspect} ID" do
+        expect { described_class.encode(id) }.to raise_error ArgumentError, /Invalid ID/
+      end
+    end
+
     it "encodes URI component" do
       expect(described_class.encode("a b")).to eq "a%20b"
       expect(described_class.encode("a/b")).to eq "a%2Fb"

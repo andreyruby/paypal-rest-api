@@ -116,6 +116,20 @@ RSpec.describe PaypalAPI::Response do
       end
     end
 
+    context "with link with not allowed method" do
+      %w[REDIRECT instance_eval send].each do |link_method|
+        context "with #{link_method} method" do
+          let(:links) { [{rel: "rel", href: "https://api-m.paypal.com/x", method: link_method}] }
+
+          it "raises ArgumentError without calling client" do
+            expect { response.follow_up_link("rel") }.to raise_error ArgumentError, /Unsupported link method/
+            expect(client).not_to have_received(:get)
+            expect(client).not_to have_received(:post)
+          end
+        end
+      end
+    end
+
     context "with link without method" do
       let(:links) { [{rel: "get_rel", href: "https://api-m.paypal.com/get"}] }
 

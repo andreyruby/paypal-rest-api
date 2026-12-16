@@ -233,12 +233,23 @@ Example:
 
 ## Webhoooks verification
 
-Webhooks can be verified [offline](https://developer.paypal.com/api/rest/webhooks/rest/#link-selfverificationmethod)
-or [online](https://developer.paypal.com/api/rest/webhooks/rest/#link-postbackmethod).
+Webhooks can be verified [offline](https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method)
+or [online](https://developer.paypal.com/api/rest/webhooks/rest/#postback-method).
 Method `PaypalAPI.verify_webhook(webhook_id:, headers:, raw_body:)`
 verifies webhook. It verifies webhook OFFLINE and fallbacks
 to ONLINE if initial verification returns false to be sure you don't miss a
 valid webhook.
+
+The `paypal-cert-url` header comes from the incoming request, so anyone can set it.
+The certificate is downloaded only when this header is an HTTPS URL of a PayPal
+webhook certificate (`/v1/notifications/certs/...`) on a PayPal API host of the
+current environment:
+
+- live: `api-m.paypal.com`, `api.paypal.com`
+- sandbox: `api-m.sandbox.paypal.com`, `api.sandbox.paypal.com`
+
+For any other URL `verify_webhook` returns `false` without making any HTTP request.
+The access token is never sent to hosts other than these PayPal API hosts.
 
 When some required header is missing the
 `PaypalAPI::WebhooksVerifier::MissingHeader` error will be raised.

@@ -1,16 +1,25 @@
 # frozen_string_literal: true
 
+require "uri"
 require "zlib"
 
 module PaypalAPI
   #
   # Webhook Verifier
+  #
+  # Implements PayPal webhooks message verification
+  # @see https://developer.paypal.com/api/rest/webhooks/rest/#message-verification
+  #
   # @api private
   #
   class WebhookVerifier
     # Error that can happen when verifying webhook when some required headers are missing
     class MissingHeader < StandardError
     end
+
+    # Path of PayPal webhook certificates, for example
+    # +https://api.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-ab66f33d+
+    CERT_PATH_REGEXP = %r{\A/v1/notifications/certs/[A-Za-z0-9_-]+\z}
 
     # @return [Client] current client
     attr_reader :client
@@ -23,6 +32,12 @@ module PaypalAPI
     #
     # It requires one-time request to download and cache certificate.
     # If local verification returns false it tries to verify webhook online.
+    #
+    # Returns false without making any HTTP request when the +paypal-cert-url+
+    # header does not point to a PayPal webhook certificate. The header comes from
+    # the incoming request, so anyone can set it. Downloading a certificate from
+    # an arbitrary URL would let an attacker sign forged webhooks with their own
+    # key, and make this server send requests to any address (SSRF).
     #
     # @param webhook_id [String] Webhook ID provided by PayPal when registering webhook for your URL
     # @param headers [Hash] webhook request headers
@@ -40,11 +55,15 @@ module PaypalAPI
         cert_url: paypal_cert_url(headers)
       }
 
+      return false unless paypal_cert_url?(args[:cert_url])
+
       offline(**args) || online(**args)
     end
 
     private
 
+    # Self verification method
+    # @see https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method
     def offline(webhook_id:, auth_algo:, transmission_sig:, transmission_id:, transmission_time:, cert_url:, raw_body:)
       return false unless auth_algo.downcase.start_with?("sha256")
 
@@ -56,6 +75,8 @@ module PaypalAPI
       openssl_pub_key.verify(digest, signature, checked_data)
     end
 
+    # Postback method
+    # @see https://developer.paypal.com/api/rest/webhooks/rest/#postback-method
     def online(webhook_id:, auth_algo:, transmission_sig:, transmission_id:, transmission_time:, cert_url:, raw_body:)
       body = {
         webhook_id: webhook_id,
@@ -69,6 +90,20 @@ module PaypalAPI
 
       response = client.webhooks.verify(body: body)
       response[:verification_status] == "SUCCESS"
+    end
+
+    # Checks certificate URL is an HTTPS URL of a PayPal webhook certificate
+    # on a PayPal REST API host of the current environment (exact host match).
+    def paypal_cert_url?(cert_url)
+      uri = URI.parse(cert_url)
+
+      client.env.api_uri?(uri) &&
+        uri.userinfo.nil? &&
+        uri.query.nil? &&
+        uri.fragment.nil? &&
+        CERT_PATH_REGEXP.match?(uri.path)
+    rescue URI::Error
+      false
     end
 
     def paypal_signature(transmission_sig)

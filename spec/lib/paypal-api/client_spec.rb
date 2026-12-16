@@ -315,4 +315,26 @@ RSpec.describe PaypalAPI::Client do
       end
     end
   end
+
+  describe "requests to non-PayPal hosts" do
+    let(:opts) { {client_id: "CLIENT_ID", client_secret: "CLIENT_SECRET", retries: {enabled: true, sleep: [0]}} }
+    let(:url) { "https://attacker.example/cert" }
+
+    before do
+      stub_request(:get, url).to_return(status: 401)
+      stub_request(:post, /token/).to_return(
+        status: 200,
+        body: {expires_in: 100, access_token: "abc", token_type: "Bearer"}.to_json,
+        headers: {"content-type" => "application/json"}
+      )
+    end
+
+    it "never sends access token, even when server responds with 401" do
+      expect { client.get(url) }.to raise_error PaypalAPI::Errors::Unauthorized
+
+      expect(a_request(:get, url)).to have_been_made.once
+      expect(a_request(:get, url).with { |req| req.headers.key?("Authorization") }).not_to have_been_made
+      expect(a_request(:post, /token/)).not_to have_been_made
+    end
+  end
 end

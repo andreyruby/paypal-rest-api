@@ -9,7 +9,7 @@ RSpec.describe PaypalAPI::Request do
   let(:query) { nil }
   let(:body) { nil }
   let(:headers) { nil }
-  let(:env) { instance_double(PaypalAPI::Environment, api_url: "https://api-m.paypal.com/foo") }
+  let(:env) { PaypalAPI::Environment.new(client_id: "X", client_secret: "X", live: true) }
   let(:config) { instance_double(PaypalAPI::Config) }
   let(:access_token) { instance_double(PaypalAPI::AccessToken, authorization_string: "AUTHORIZATION") }
 
@@ -21,6 +21,34 @@ RSpec.describe PaypalAPI::Request do
     expect(http_request.uri).to eq URI("https://api-m.paypal.com/path")
     expect(http_request["authorization"]).to eq "AUTHORIZATION"
     expect(http_request["content-type"]).to eq "application/json"
+  end
+
+  context "with absolute URL to other PayPal API host" do
+    let(:path) { "https://api.paypal.com/v1/notifications/certs/CERT-1" }
+
+    it "adds access token" do
+      expect(request.http_request["authorization"]).to eq "AUTHORIZATION"
+    end
+  end
+
+  context "with absolute URL to non-PayPal host" do
+    [
+      "https://attacker.example/cert",
+      "https://api.paypal.com.attacker.example/cert",
+      "http://api-m.paypal.com/v1/notifications/certs/CERT-1",
+      "https://api-m.paypal.com:8443/v1/notifications/certs/CERT-1",
+      "https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-1" # other environment
+    ].each do |url|
+      context "with #{url}" do
+        let(:path) { url }
+
+        it "does not add access token" do
+          expect(request.http_request.uri).to eq URI(url)
+          expect(request.http_request.key?("authorization")).to be false
+          expect(client).not_to have_received(:access_token)
+        end
+      end
+    end
   end
 
   context "with query parameters" do

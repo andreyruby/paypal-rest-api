@@ -52,4 +52,33 @@ RSpec.describe PaypalAPI::Environment do
       expect(env.web_url).to eq "https://paypal.com"
     end
   end
+
+  describe "#api_uri?" do
+    context "with sandbox environment" do
+      it "accepts only sandbox PayPal API hosts over HTTPS" do
+        expect(env.api_uri?(URI("https://api-m.sandbox.paypal.com/v1/foo"))).to be true
+        expect(env.api_uri?(URI("https://api.sandbox.paypal.com/v1/foo"))).to be true
+        expect(env.api_uri?(URI("https://API.SANDBOX.PAYPAL.COM/v1/foo"))).to be true
+
+        expect(env.api_uri?(URI("https://api-m.paypal.com/v1/foo"))).to be false
+        expect(env.api_uri?(URI("http://api-m.sandbox.paypal.com/v1/foo"))).to be false
+        expect(env.api_uri?(URI("https://api-m.sandbox.paypal.com:8443/v1/foo"))).to be false
+        expect(env.api_uri?(URI("https://api-m.sandbox.paypal.com.attacker.example/v1/foo"))).to be false
+        expect(env.api_uri?(URI("https://attacker.example/v1/foo"))).to be false
+        expect(env.api_uri?(URI("/v1/foo"))).to be false
+      end
+    end
+
+    context "with live environment" do
+      let(:opts) { {client_id: client_id, client_secret: client_secret, live: true} }
+
+      it "accepts only live PayPal API hosts over HTTPS" do
+        expect(env.api_uri?(URI("https://api-m.paypal.com/v1/foo"))).to be true
+        expect(env.api_uri?(URI("https://api.paypal.com/v1/foo"))).to be true
+
+        expect(env.api_uri?(URI("https://api-m.sandbox.paypal.com/v1/foo"))).to be false
+        expect(env.api_uri?(URI("https://www.paypal.com/v1/foo"))).to be false
+      end
+    end
+  end
 end

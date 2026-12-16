@@ -15,7 +15,7 @@ RSpec.describe PaypalAPI::RequestExecutor do
 
   let(:executer) { described_class.new(client, request) }
   let(:client) { instance_double(PaypalAPI::Client, config: config, callbacks: callbacks) }
-  let(:http_request) { Net::HTTP::Get.new(uri) }
+  let(:http_request) { Net::HTTP::Get.new(uri, "authorization" => "Bearer old") }
   let(:path) { "/foo/bar" }
   let(:uri) { URI.join("https://example.com", path) }
 
@@ -140,6 +140,24 @@ RSpec.describe PaypalAPI::RequestExecutor do
       # retry requests with new authorization
       expect(a_request(:get, uri).with(headers: {"authorization" => "abc"}))
         .to have_been_made.times(retries_count)
+    end
+  end
+
+  context "with 401 error on request sent without access token" do
+    let(:retries_enabled) { true }
+    let(:http_request) { Net::HTTP::Get.new(uri, "authorization" => nil) }
+
+    before do
+      stub_request(:get, uri).to_return(status: 401)
+      allow(client).to receive(:refresh_access_token)
+    end
+
+    it "does not add access token and does not retry request" do
+      expect { execute }.to raise_error PaypalAPI::Errors::Unauthorized
+
+      expect(a_request(:get, uri)).to have_been_made.once
+      expect(a_request(:get, uri).with { |req| req.headers.key?("Authorization") }).not_to have_been_made
+      expect(client).not_to have_received(:refresh_access_token)
     end
   end
 

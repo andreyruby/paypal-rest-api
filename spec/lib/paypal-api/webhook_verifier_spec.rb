@@ -50,6 +50,68 @@ RSpec.describe PaypalAPI::WebhookVerifier do
     end
   end
 
+  context "when cert url is on PayPal api-m host" do
+    let(:cert_url) { "https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-ab66f33d" }
+
+    before do
+      stub_request(:get, cert_url).to_return(status: 200, body: cert.to_pem)
+    end
+
+    it "returns true" do
+      expect(verify).to be true
+    end
+  end
+
+  context "when cert url is not a PayPal certificate url" do
+    [
+      "https://attacker.example/cert",
+      "https://api.sandbox.paypal.com.attacker.example/v1/notifications/certs/CERT-1",
+      "https://attacker.example/v1/notifications/certs/CERT-1",
+      "http://api.sandbox.paypal.com/v1/notifications/certs/CERT-1",
+      "https://api.sandbox.paypal.com:8443/v1/notifications/certs/CERT-1",
+      "https://user@api.sandbox.paypal.com/v1/notifications/certs/CERT-1",
+      "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-1?a=1",
+      "https://api.sandbox.paypal.com/v1/notifications/certs/CERT-1#a",
+      "https://api.sandbox.paypal.com/v1/notifications/certs/../../v2/checkout/orders",
+      "https://api.sandbox.paypal.com/v2/checkout/orders",
+      "https://api.paypal.com/v1/notifications/certs/CERT-1", # LIVE host for SANDBOX client
+      "/v1/notifications/certs/CERT-1",
+      "http://169.254.169.254/latest/meta-data/",
+      "file:///etc/passwd",
+      "https://exa mple.com",
+      "1"
+    ].each do |url|
+      context "with #{url}" do
+        let(:cert_url) { url }
+
+        it "returns false without any HTTP request" do
+          expect(verify).to be false
+          expect(a_request(:any, //)).not_to have_been_made
+        end
+      end
+    end
+  end
+
+  context "when attacker server responds with 401 and retries are enabled" do
+    let(:cert_url) { "https://attacker.example/cert" }
+    let(:client) { PaypalAPI::Client.new(client_id: "X", client_secret: "X", retries: {enabled: true, sleep: [0]}) }
+
+    before do
+      stub_request(:get, cert_url).to_return(status: 401)
+      stub_request(:post, /token/).to_return(
+        status: 200,
+        body: {expires_in: 100, access_token: "abc", token_type: "Bearer"}.to_json,
+        headers: {"content-type" => "application/json"}
+      )
+    end
+
+    it "does not send any request to attacker server" do
+      expect(verify).to be false
+      expect(a_request(:get, cert_url)).not_to have_been_made
+      expect(a_request(:post, /token/)).not_to have_been_made
+    end
+  end
+
   context "when offline validation is invalid" do
     let(:auth_algo) { "UNKNOWN_ALGO" }
 

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Security: Webhook verification downloads the certificate only from an HTTPS
+  PayPal webhook certificate URL (`/v1/notifications/certs/...`) on a PayPal API
+  host of the current environment. Before, the `paypal-cert-url` header was not
+  checked: an attacker could make the server request any URL (SSRF), and sign
+  forged webhooks with their own certificate.
+- Security: The access token is added only to requests to PayPal API hosts, and
+  is not added when retrying a request that was sent without it. Before,
+  a request to another host that answered 401 was retried with the access token.
 - Drop support for end-of-life Rubies: Ruby 3.3 or newer is required.
 
 ## [0.6.0] - 2025-02-03

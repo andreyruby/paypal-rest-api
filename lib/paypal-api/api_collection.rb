@@ -25,31 +25,28 @@ module PaypalAPI
       PaypalAPI.client
     end
 
-    # Encodes URI component
-    # @param id [String] Unencoded URI component
+    # Encodes ID as one URI path segment
+    # @param id [String, Integer] ID
     # @return [String] Encoded URI component
+    # @raise [ArgumentError] if ID is empty, "." or ".."
     def encode(id)
       self.class.encode(id)
     end
 
-    # :nocov:
-    if URI.respond_to?(:encode_uri_component)
-      # Encodes URI component
-      # @param id [String] Unencoded URI component
-      # @return [String] Encoded URI component
-      def self.encode(id)
-        URI.encode_uri_component(id)
-      end
-    else
-      # Encodes URI component
-      # @param id [String] Unencoded URI component
-      # @return [String] Encoded URI component
-      def self.encode(id)
-        encoded_id = URI.encode_www_form_component(id)
-        encoded_id.gsub!("+", "%20")
-        encoded_id
-      end
+    # Encodes ID as one URI path segment.
+    #
+    # Empty, "." and ".." IDs are rejected: URI.join resolves "." and ".." path
+    # segments, so such an ID would change the requested endpoint, e.g.
+    # "/v2/checkout/orders/../capture" becomes "/v2/checkout/capture".
+    #
+    # @param id [String, Integer] ID
+    # @return [String] Encoded URI component
+    # @raise [ArgumentError] if ID is empty, "." or ".."
+    def self.encode(id)
+      id = id.to_s
+      raise ArgumentError, "Invalid ID #{id.inspect}" if id.empty? || id == "." || id == ".."
+
+      URI.encode_uri_component(id)
     end
-    # :nocov:
   end
 end

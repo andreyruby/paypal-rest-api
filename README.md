@@ -233,12 +233,14 @@ Example:
 
 ## Webhoooks verification
 
-Webhooks can be verified [offline](https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method)
-or [online](https://developer.paypal.com/api/rest/webhooks/rest/#postback-method).
 Method `PaypalAPI.verify_webhook(webhook_id:, headers:, raw_body:)`
-verifies webhook. It verifies webhook OFFLINE and fallbacks
-to ONLINE if initial verification returns false to be sure you don't miss a
-valid webhook.
+verifies webhook [offline](https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method),
+the method PayPal prefers. It downloads the PayPal certificate once and caches it.
+
+It does not fall back to [online](https://developer.paypal.com/api/rest/webhooks/rest/#postback-method)
+verification: otherwise anyone could make your server call PayPal with your
+access token for every forged webhook. To verify a webhook online, call
+`PaypalAPI::Webhooks.verify` yourself.
 
 The `paypal-cert-url` header comes from the incoming request, so anyone can set it.
 The certificate is downloaded only when this header is an HTTPS URL of a PayPal
@@ -251,8 +253,15 @@ current environment:
 For any other URL `verify_webhook` returns `false` without making any HTTP request.
 The access token is never sent to hosts other than these PayPal API hosts.
 
-When some required header is missing the
-`PaypalAPI::WebhooksVerifier::MissingHeader` error will be raised.
+`verify_webhook` returns `false` when the signature is invalid, the
+`paypal-auth-algo` header is not SHA256, or PayPal has no such certificate.
+
+It raises:
+
+- `PaypalAPI::WebhookVerifier::MissingHeader` when some required header is missing;
+- `PaypalAPI::Error` when the certificate download fails with a network error,
+  429 or 5xx response. Respond with an error status, so PayPal sends the
+  webhook again.
 
 Example of a Rails controller with a webhook verification:
 

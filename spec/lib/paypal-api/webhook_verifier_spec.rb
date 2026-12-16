@@ -112,39 +112,94 @@ RSpec.describe PaypalAPI::WebhookVerifier do
     end
   end
 
-  context "when offline validation is invalid" do
+  context "when auth algo is not SHA256" do
     let(:auth_algo) { "UNKNOWN_ALGO" }
 
+    it "returns false without any HTTP request (no online verification)" do
+      expect(verify).to be false
+      expect(a_request(:any, //)).not_to have_been_made
+    end
+  end
+
+  context "when signature is invalid" do
+    let(:transmission_sig) { [key.sign(cert_digest, "other document")].pack("m") }
+
+    before { stub_request(:get, cert_url).to_return(status: 200, body: cert.to_pem) }
+
+    it "returns false without online verification" do
+      expect(verify).to be false
+      expect(a_request(:get, cert_url)).to have_been_made.once
+      expect(a_request(:post, /token|verify-webhook-signature/)).not_to have_been_made
+    end
+  end
+
+  context "when signature is malformed" do
+    let(:transmission_sig) { "AAAA" }
+
+    before { stub_request(:get, cert_url).to_return(status: 200, body: cert.to_pem) }
+
+    it "returns false" do
+      expect(verify).to be false
+    end
+  end
+
+  context "when public key verification raises error" do
     before do
-      # Stub authorization request
-      stub_request(:post, /token/).to_return(
-        status: 200,
-        body: {expires_in: 100, access_token: "abc", token_type: "Bearer"}.to_json,
-        headers: {"content-type" => "application/json"}
-      )
-
-      # Stub online verify request
-      stub_request(:post, /verify-webhook-signature/).to_return(
-        status: 200,
-        body: {verification_status: verification_status}.to_json,
-        headers: {"content-type" => "application/json"}
-      )
+      stub_request(:get, cert_url).to_return(status: 200, body: cert.to_pem)
+      allow_any_instance_of(OpenSSL::PKey::RSA).to receive(:verify).and_raise(OpenSSL::PKey::PKeyError) # rubocop:disable RSpec/AnyInstance
     end
 
-    context "when online verification succeeded" do
-      let(:verification_status) { "SUCCESS" }
-
-      it "returns true" do
-        expect(verify).to be true
-      end
+    it "returns false" do
+      expect(verify).to be false
     end
+  end
 
-    context "when online verification failures" do
-      let(:verification_status) { "FAILURE" }
+  context "when certificate url returns not a certificate" do
+    before { stub_request(:get, cert_url).to_return(status: 200, body: "not a certificate") }
+
+    it "returns false" do
+      expect(verify).to be false
+    end
+  end
+
+  [400, 403, 404].each do |status|
+    context "when PayPal has no such certificate (#{status})" do
+      before { stub_request(:get, cert_url).to_return(status: status) }
 
       it "returns false" do
         expect(verify).to be false
+        expect(a_request(:get, cert_url)).to have_been_made.once
       end
+    end
+  end
+
+  {429 => PaypalAPI::Errors::TooManyRequests, 500 => PaypalAPI::Errors::InternalServerError}.each do |status, error|
+    context "when certificate download fails with #{status}" do
+      let(:client) { PaypalAPI::Client.new(client_id: "X", client_secret: "X", retries: {enabled: false}) }
+
+      before { stub_request(:get, cert_url).to_return(status: status) }
+
+      it "raises error, so the webhook can be retried by PayPal" do
+        expect { verify }.to raise_error error
+      end
+    end
+  end
+
+  context "when certificate download fails with network error" do
+    let(:client) { PaypalAPI::Client.new(client_id: "X", client_secret: "X", retries: {enabled: false}) }
+
+    before { stub_request(:get, cert_url).to_timeout }
+
+    it "raises error" do
+      expect { verify }.to raise_error PaypalAPI::Errors::NetworkError
+    end
+  end
+
+  context "when required header is missing" do
+    let(:headers) { super().except("paypal-cert-url") }
+
+    it "raises MissingHeader" do
+      expect { verify }.to raise_error described_class::MissingHeader, /paypal-cert-url/
     end
   end
 end

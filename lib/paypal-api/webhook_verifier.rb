@@ -28,69 +28,56 @@ module PaypalAPI
       @client = client
     end
 
-    # Verifies Webhook.
+    # Verifies Webhook with the PayPal self verification method.
     #
     # It requires one-time request to download and cache certificate.
-    # If local verification returns false it tries to verify webhook online.
     #
-    # Returns false without making any HTTP request when the +paypal-cert-url+
-    # header does not point to a PayPal webhook certificate. The header comes from
-    # the incoming request, so anyone can set it. Downloading a certificate from
-    # an arbitrary URL would let an attacker sign forged webhooks with their own
-    # key, and make this server send requests to any address (SSRF).
+    # Returns false, without asking PayPal to verify the webhook online, when:
+    # - the +paypal-cert-url+ header is not a URL of a PayPal webhook certificate
+    #   (no HTTP request is made: the header comes from the incoming request, so
+    #   anyone can set it; downloading a certificate from an arbitrary URL would
+    #   let an attacker sign forged webhooks with their own key, and make this
+    #   server send requests to any address);
+    # - the +paypal-auth-algo+ header is not a SHA256 algorithm (PayPal signs
+    #   webhooks with SHA256withRSA);
+    # - PayPal does not have the certificate (4xx response, except 429);
+    # - the signature is invalid.
+    #
+    # Online verification is not used as a fallback: an attacker could make this
+    # server call PayPal with its access token for every forged webhook. Use
+    # +PaypalAPI::Webhooks.verify+ to verify a webhook online (postback method).
+    #
+    # @see https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method
     #
     # @param webhook_id [String] Webhook ID provided by PayPal when registering webhook for your URL
     # @param headers [Hash] webhook request headers
     # @param raw_body [String] webhook request raw body string
     #
+    # @raise [MissingHeader] if a required header is missing
+    # @raise [Error] if certificate download fails with a network error, 429 or 5xx response
+    #
     # @return [Boolean]
     def call(webhook_id:, headers:, raw_body:)
-      args = {
-        webhook_id: webhook_id,
-        raw_body: raw_body,
-        auth_algo: paypal_auth_algo(headers),
-        transmission_sig: paypal_transmission_sig(headers),
-        transmission_id: paypal_transmission_id(headers),
-        transmission_time: paypal_transmission_time(headers),
-        cert_url: paypal_cert_url(headers)
-      }
+      auth_algo = paypal_auth_algo(headers)
+      transmission_sig = paypal_transmission_sig(headers)
+      transmission_id = paypal_transmission_id(headers)
+      transmission_time = paypal_transmission_time(headers)
+      cert_url = paypal_cert_url(headers)
 
-      return false unless paypal_cert_url?(args[:cert_url])
-
-      offline(**args) || online(**args)
-    end
-
-    private
-
-    # Self verification method
-    # @see https://developer.paypal.com/api/rest/webhooks/rest/#self-verification-method
-    def offline(webhook_id:, auth_algo:, transmission_sig:, transmission_id:, transmission_time:, cert_url:, raw_body:)
+      return false unless paypal_cert_url?(cert_url)
       return false unless auth_algo.downcase.start_with?("sha256")
+
+      openssl_pub_key = certificate_public_key(cert_url)
+      return false unless openssl_pub_key
 
       signature = paypal_signature(transmission_sig)
       checked_data = "#{transmission_id}|#{transmission_time}|#{webhook_id}|#{Zlib.crc32(raw_body)}"
-      openssl_pub_key = download_and_cache_certificate(cert_url)
-
-      digest = OpenSSL::Digest.new("sha256", signature)
-      openssl_pub_key.verify(digest, signature, checked_data)
+      openssl_pub_key.verify(OpenSSL::Digest.new("SHA256"), signature, checked_data)
+    rescue OpenSSL::PKey::PKeyError
+      false
     end
 
-    # Postback method
-    # @see https://developer.paypal.com/api/rest/webhooks/rest/#postback-method
-    def online(webhook_id:, auth_algo:, transmission_sig:, transmission_id:, transmission_time:, cert_url:, raw_body:)
-      body = {
-        webhook_id: webhook_id,
-        auth_algo: auth_algo,
-        cert_url: cert_url,
-        transmission_id: transmission_id,
-        transmission_sig: transmission_sig,
-        transmission_time: transmission_time,
-        webhook_event: JSON.parse(raw_body)
-      }
-
-      response = client.webhooks.verify(body: body)
-      response[:verification_status] == "SUCCESS"
-    end
+    private
 
     # Checks certificate URL is an HTTPS URL of a PayPal webhook certificate
     # on a PayPal REST API host of the current environment (exact host match).
@@ -130,10 +117,22 @@ module PaypalAPI
       headers["paypal-auth-algo"] || (raise MissingHeader, "No `paypal-auth-algo` header")
     end
 
-    def download_and_cache_certificate(cert_url)
+    # Returns certificate public key, or nil when PayPal has no such certificate
+    def certificate_public_key(cert_url)
       client.config.certs_cache.fetch("PaypalRestAPI.certificate.#{cert_url}") do
         client.get(cert_url, headers: {"authorization" => nil}).http_body
       end
+    rescue OpenSSL::X509::CertificateError
+      nil
+    rescue Errors::FailedRequest => error
+      raise unless unknown_certificate_error?(error)
+
+      nil
+    end
+
+    # 4xx errors, except 429 Too Many Requests, mean the certificate does not exist
+    def unknown_certificate_error?(error)
+      !error.is_a?(Errors::TooManyRequests) && (400..499).cover?(error.response.http_status)
     end
   end
 end

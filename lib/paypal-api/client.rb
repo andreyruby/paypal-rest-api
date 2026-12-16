@@ -75,7 +75,7 @@ module PaypalAPI
     # Verifies Webhook
     #
     # It requires one-time request to download and cache certificate.
-    # If local verification returns false it tries to verify webhook online.
+    # It does not fall back to online verification, use +PaypalAPI::Webhooks.verify+ for it.
     #
     # @api public
     # @example
@@ -96,6 +96,9 @@ module PaypalAPI
     # @param webhook_id [String] webhook_id provided by PayPal when webhook was registered
     # @param headers [Hash,#[]] webhook request headers
     # @param raw_body [String] webhook request raw body string
+    #
+    # @raise [WebhookVerifier::MissingHeader] if a required header is missing
+    # @raise [Error] if certificate download fails with a network error, 429 or 5xx response
     #
     # @return [Boolean] webhook event is valid
     #
